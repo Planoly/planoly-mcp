@@ -2,6 +2,17 @@
 
 Notable changes to the hosted Planoly MCP server (`https://mcp.planoly.com/mcp`) and this documentation.
 
+## 2026-12-08
+
+- 15 new tools — 67 in total. See [docs/tools.md](./docs/tools.md).
+  - **Campaigns:** `list_campaigns`, `create_campaign`, `update_campaign`, `delete_campaign`, `set_post_groups_campaign`.
+  - **Planner ↔ media library:** `create_post_groups_from_media_library_items`, `move_post_groups_to_media_library`, `move_media_library_items`.
+  - **Edit & make media** (paid in credits, quoted first): `edit_media`, `make_video`, `make_reel`, `list_formats`, `make_format`.
+  - **Analytics:** `get_facebook_analytics`, `list_facebook_posts`.
+- `create_post` takes a `campaignId`; `list_post_groups` filters by `campaignId` and returns each group's campaign.
+- Inbox: conversations, search, and replies now cover Facebook Pages (comments and Messenger) and TikTok (comments only), alongside Instagram. Conversations report their `network`.
+- Deletes (posts, library items, campaigns, inbox labels, automations) ask the user to confirm in clients that support MCP elicitation.
+
 ## 2026-11-01
 
 - 29 new tools — 52 in total. See [docs/tools.md](./docs/tools.md).

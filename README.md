@@ -18,10 +18,12 @@ There is nothing to install or run — you connect your MCP client to the URL ab
 
 - **Create and schedule posts** across all your connected channels in one call — Instagram, TikTok, YouTube, Pinterest, Facebook, LinkedIn, Threads, and X — with shared caption/media and per-platform overrides: Instagram tags, collaborators and reel audio, TikTok sounds and privacy, YouTube visibility, Pinterest boards, and more.
 - **Manage your content calendar** — list drafts and scheduled posts, see why a post failed, edit captions and settings, reschedule (including Instagram Best Time slots), or delete.
-- **Work with your media library** — browse, search, organize and move between folders, preview media, import from URLs, or upload new assets.
-- **Analyze performance** — Instagram, TikTok, LinkedIn, and Pinterest analytics, per-post Instagram performance, public account research, and shareable report links.
+- **Plan campaigns** — group posts for a launch or a sale, and move posts in and out of campaigns.
+- **Work with your media library** — browse, search, organize and move between folders, preview media, import from URLs, upload new assets, and turn library items into drafts (or drafts back into library items).
+- **Edit and make media** — crop for a network, trim, pull a cover frame, AI photo edits, burned-in captions, animate a photo into a clip, join clips into a Reel, or make one of Planoly's content formats with your own media. Paid in credits, quoted before anything is made.
+- **Analyze performance** — Instagram, TikTok, LinkedIn, Pinterest, and Facebook Page analytics, per-post Instagram performance, public account research, and shareable report links.
 - **Write in your brand voice** — have Planoly learn how you write from your own posts, then read it back before writing captions.
-- **Handle your inbox** — read and search Instagram DMs and comments, reply (with your saved replies), and triage with labels and assignments.
+- **Handle your inbox** — read and search DMs and comments on Instagram, Facebook Pages, and TikTok (comments only), reply (with your saved replies), and triage with labels and assignments.
 - **Run Instagram automations** — auto-DM people who comment a keyword, reply to a story, or mention you.
 - **Get answers** — search Planoly's help center and check your plan and billing.
 
@@ -94,7 +96,7 @@ Full details in [docs/authentication.md](./docs/authentication.md).
 
 ## Tools
 
-52 tools, summarized below; parameter-level detail lives in **[docs/tools.md](./docs/tools.md)**.
+67 tools, summarized below; parameter-level detail lives in **[docs/tools.md](./docs/tools.md)**.
 
 ### Help, workspaces & billing
 
@@ -121,6 +123,17 @@ Full details in [docs/authentication.md](./docs/authentication.md).
 | `update_post` | Edit a post — caption, media, first comment, format, and per-platform settings. |
 | `set_post_group_schedule` | Schedule, reschedule, schedule at the next Instagram Best Time slot, or revert to draft. |
 | `delete_post_group` | Delete a draft or scheduled post group. |
+| `create_post_groups_from_media_library_items` | Turn media library items into drafts, one per item, across your target channels. |
+| `move_post_groups_to_media_library` | Move drafts out of the planner into the media library. |
+
+### Campaigns
+
+| Tool | Description |
+|------|-------------|
+| `list_campaigns` | List campaigns with their dates, colour, and post counts per network. |
+| `create_campaign` / `update_campaign` | Create a campaign, or rename it and change its description, colour, or days. |
+| `delete_campaign` | Delete a campaign; its posts stay in the plan. |
+| `set_post_groups_campaign` | Put post groups into a campaign, or take them out. |
 
 ### Instagram tagging & sounds
 
@@ -140,9 +153,21 @@ Full details in [docs/authentication.md](./docs/authentication.md).
 | `create_media_library_folder` | Create a folder (optionally nested). |
 | `create_media_library_item` | Save media, a note, or a bookmark into the library. |
 | `update_media_library_item` | Edit an entry or move it to another folder. |
+| `move_media_library_items` | Move several entries and folders into one folder at once. |
 | `delete_media_library_item` | Remove an entry (folders cascade; assets and posts are untouched). |
 | `create_asset_from_url` | Import an image/video from a supported source (Instagram/Facebook, Planoly, Canva, Higgsfield, DALL·E). |
 | `request_asset_upload` / `confirm_asset_upload` | Signed-URL upload for clients that can run code. |
+
+### Edit & make media
+
+Paid in credits. Each tool first returns a quote and makes nothing until called again with the accepted price.
+
+| Tool | Description |
+|------|-------------|
+| `edit_media` | Edit a photo or video into a new asset: crop to a network, trim, cover frame (all free), remove background, AI photo edits, or burned-in captions. |
+| `make_video` | Animate a photo into a 5-second 9:16 clip. |
+| `make_reel` | Join 2–10 clips into one captioned 9:16 Reel. |
+| `list_formats` / `make_format` | Browse Planoly's content formats and make one with your own photos or clips. |
 
 ### Analytics & research
 
@@ -153,6 +178,8 @@ Full details in [docs/authentication.md](./docs/authentication.md).
 | `get_tiktok_analytics` | TikTok account analytics, demographics, and recent posts. |
 | `get_linkedin_analytics` | LinkedIn page or profile analytics and recent posts. |
 | `get_pinterest_analytics` | Pinterest analytics, top pins, and recent pins. |
+| `get_facebook_analytics` | Facebook Page views, viewers, engagements, follows, and Page views. |
+| `list_facebook_posts` | A Facebook Page's published posts with likes, comments, and shares. |
 | `get_instagram_account_posts` | A public Instagram Business/Creator account's recent posts, for research. |
 | `create_post_report_share_link` | A shareable, read-only post-performance report link (expires in 14 days). |
 
@@ -169,7 +196,7 @@ Full details in [docs/authentication.md](./docs/authentication.md).
 
 | Tool | Description |
 |------|-------------|
-| `list_inbox_conversations` / `search_inbox_conversations` | List or search Instagram DMs and comment threads. |
+| `list_inbox_conversations` / `search_inbox_conversations` | List or search DMs and comment threads on Instagram, Facebook Pages (Messenger), and TikTok (comments only). |
 | `get_inbox_conversation` | Read one conversation. |
 | `send_inbox_reply` | Reply by DM, public comment, or private reply. |
 | `update_inbox_conversation` | Mark read/unread, close/reopen, assign, and label conversations in bulk. |
@@ -199,9 +226,9 @@ Details and constraints in [docs/media.md](./docs/media.md).
 
 Posts are validated against each platform's rules (caption length, media count/type, aspect ratio, video duration) the same way the Planoly app validates them — errors come back at tool-call time with the exact violation, not at publish time.
 
-Some tools map to Planoly premium features and require a paid workspace — including the media library, analytics, TikTok trending sounds, product tagging, and the inbox. When a tool requires an upgrade, the error includes a link to the pricing page. On the free plan, new posts count against a monthly post allowance.
+Some tools map to Planoly premium features and require a paid workspace — including the media library, analytics, TikTok trending sounds, product tagging, and the inbox. Media editing and making tools are paid in credits on every plan. When a tool requires an upgrade, the error includes a link to the pricing page. On the free plan, new posts count against a monthly post allowance.
 
-Tools that send to real people — `send_inbox_reply` and turning on an automation — act on Instagram immediately. Their descriptions tell the assistant to confirm the exact action with you first.
+Tools that send to real people — `send_inbox_reply` and turning on an automation — act on the network immediately. Their descriptions tell the assistant to confirm the exact action with you first. Deletes — of posts, library items, campaigns, inbox labels, and automations — ask you to confirm first in clients that support MCP elicitation.
 
 ## Documentation
 

@@ -6,8 +6,10 @@ All tools that operate on workspace data take a `workspaceId`. Call `list_worksp
 - [Workspaces, members & billing](#workspaces-members--billing)
 - [Channels](#channels)
 - [Posts & scheduling](#posts--scheduling)
+- [Campaigns](#campaigns)
 - [Instagram tagging & sounds](#instagram-tagging--sounds)
 - [Media library & assets](#media-library--assets)
+- [Edit & make media](#edit--make-media)
 - [Analytics & research](#analytics--research)
 - [Brand voice](#brand-voice)
 - [Inbox](#inbox)
@@ -71,6 +73,7 @@ Creates one **post group** across one or more connected channels.
   - **Pinterest** — board, title, link.
   - **Facebook** — link.
 - `scheduleDate` schedules the whole group; omit it to save drafts.
+- `campaignId` puts the new group in a campaign (from `list_campaigns`).
 - Media is passed by `assetId` — see [media.md](./media.md).
 - `willAutoPublish: false` in the result means the user must publish that post manually; `connectUrl` is returned when reconnecting the channel would enable auto-publishing.
 
@@ -78,7 +81,7 @@ See [Validation](#validation) for what is checked and when. On the free plan, cr
 
 ### `list_post_groups`
 
-Lists existing posts so the agent can find ones to edit, reschedule, or delete, see what they look like, reuse their media, or explain why one didn't go out. Filter by `status` (`draft`, `scheduled`, `processing`, `published`, `failed`) or `platform`; paged with `limit` (default 24, max 100) and `cursor`.
+Lists existing posts so the agent can find ones to edit, reschedule, or delete, see what they look like, reuse their media, or explain why one didn't go out. Filter by `status` (`draft`, `scheduled`, `processing`, `published`, `failed`), `platform`, or `campaignId`; paged with `limit` (default 24, max 100) and `cursor`.
 
 Each group has its `postGroupId` and `posts[]`, each with `postId`, platform, status, `scheduleDate`, caption, first comment, platform settings (in the same shape `create_post` / `update_post` accept), thumbnail, and `media` (each item's `assetId`, type, URLs, cover, and tags). Also:
 
@@ -105,6 +108,14 @@ This is the hard validation gate: each auto-publishing post is checked against i
 
 Deletes a post group (draft or scheduled) and its posts.
 
+### `create_post_groups_from_media_library_items`
+
+Turns media library items into drafts, the way the planner's "Create drafts" does: one draft per item, posting to every target channel. Each draft uses the item's media, is named for the item's title, and takes its description as the caption (and as the title on formats that have one). The items stay in the library. All or nothing: if any item isn't a finished media item, has no format on a target platform, or would break a platform rule, no drafts are created. A format the platform can't auto-post with the item's file count is kept and saved as a reminder, and the draft says so.
+
+### `move_post_groups_to_media_library`
+
+Moves drafts out of the planner and into the media library, the way the planner's "Move to Media Library" does. Each draft becomes one media item (name → title, caption → description, media → assets), then the draft is deleted. All or nothing: every group must be a draft whose uploads have finished.
+
 ### Validation
 
 Platform posting rules — caption length, media count/type, aspect ratio, video duration, file size, first comment, collaborators, location — are enforced the same way the Planoly app enforces them:
@@ -112,6 +123,30 @@ Platform posting rules — caption length, media count/type, aspect ratio, video
 - Drafts (including drafts holding a future `scheduleDate`) and reminder-only posts save without content gating.
 - Scheduling an auto-publish post is validated up front; violations come back as a tool error listing every problem.
 - Caption length is checked on **every** create/edit, per platform — a shared caption that fits Instagram (2,200) but exceeds another platform's limit is caught for that platform. Caption-less post types (e.g. stories) are exempt.
+
+## Campaigns
+
+A campaign groups the posts a user plans together, such as a launch or a sale. A post group is in one campaign at most and takes the campaign's colour.
+
+### `list_campaigns`
+
+Lists a workspace's campaigns: `campaignId`, name, description, colour, start and end days, whether its posts show in the main plan, how many posts it holds (counted per network), and the networks they're on.
+
+### `create_campaign`
+
+Creates an empty campaign with a name and, optionally, a description, colour, and first and last days. Add posts with `create_post` (`campaignId`) or `set_post_groups_campaign`.
+
+### `update_campaign`
+
+Renames a campaign or changes its description, colour, days, or whether its posts show in the main plan. Only the fields passed change; `null` clears a description, colour, or day.
+
+### `delete_campaign`
+
+Deletes a campaign. Its posts stay in the plan as they are, scheduled ones included. Can't be undone, so it asks for confirmation first.
+
+### `set_post_groups_campaign`
+
+Puts post groups into a campaign, or takes them out with `campaignId: null`. Content, schedule, and status don't change. All or nothing.
 
 ## Instagram tagging & sounds
 
@@ -153,6 +188,10 @@ Saves an item into the library: `media` (one `assetId`, or several as a carousel
 
 Edits an entry — a folder's `name`, or an item's title, description, bookmark link, or asset set (full replacement) — or moves it to another folder with `parentId` (`null` for the root). A moved entry keeps its `libraryId`; a folder moves with its contents.
 
+### `move_media_library_items`
+
+Moves several entries and folders into one folder, or to the workspace root, the way the planner's "Move to…" does. A folder moves with its contents and every entry keeps its `libraryId`. All or nothing: a missing id, a folder landing inside itself, or nesting past 10 levels moves nothing.
+
 ### `delete_media_library_item`
 
 Removes a library entry. Deleting a **folder cascades** to everything inside it. Underlying assets, and posts using them, are untouched.
@@ -164,6 +203,37 @@ Imports an image or video from an HTTPS link — the server downloads it. Only l
 ### `request_asset_upload` / `confirm_asset_upload`
 
 Signed-URL upload for clients that can perform an HTTP `PUT` (a code-execution sandbox such as Claude Code or the claude.ai sandbox). `request_asset_upload` returns an `assetId` and a short-lived `uploadUrl`; the client PUTs the raw bytes; `confirm_asset_upload` verifies the file and marks the asset ready (or processing, for video).
+
+## Edit & make media
+
+These tools make new media from the user's own photos and clips; the originals never change. They're paid in credits on every plan. Each one is called first without `acceptCredits` and returns a **quote** — the price, `creditsLeft`, and for AI work an `aiLabelNote` — and makes nothing. The assistant tells the user the price and calls again with `acceptCredits` set to it only after their yes. Credits are spent only for what's made and given back if it fails. Videos come back processing and are usually ready in a few minutes; look with `get_media_preview`. A result isn't in any post until you put its `assetId` in `create_post` or `update_post`. If a result missed, call again with `retryOf`.
+
+### `edit_media`
+
+Edits one photo or video into a new asset beside it. Recipes:
+
+- `fitToChannel` — crop to the shape a network and post type take (`focus` picks what to keep). Free.
+- `trim` — cut a video between `startSeconds` and `endSeconds`. Free.
+- `coverFrame` — take a still from a video at `atSeconds`. Free.
+- `removeBackground` — cut the subject out.
+- `relight`, `cleanUp`, `newBackground`, `intoScene`, `extend` — AI photo edits in the brand colours (`candidates: 2` makes two to pick from).
+- `captions` — burn in what's said in a video, word by word, priced per minute.
+
+### `make_video`
+
+Animates one photo into a 5-second 9:16 clip for a Reel, a TikTok, or a story.
+
+### `make_reel`
+
+Joins 2–10 video clips, in order, into one 9:16 video. Each clip is filled to the frame and what's said is captioned unless `captions: false`. Priced per started minute. It writes no words of its own — put the hook in the caption.
+
+### `list_formats`
+
+Lists Planoly's content formats, this month's first: post ideas made with the user's own media. Each has a `formatId`, its `postType` (a still in two versions, a carousel with one slide per photo, or a Reel joining clips), how many photos or clips it takes, the `textSlots` the user writes words for, and a `previewUrl`.
+
+### `make_format`
+
+Makes a format from `list_formats` with the user's photos or clips. The quote also returns the `assetIds` it would use, to show the user. Formats with `textSlots` need words the user wrote or approved for each. Stills and slides come back ready; a Reel comes back processing.
 
 ## Analytics & research
 
@@ -188,6 +258,14 @@ LinkedIn analytics for a connected company page or personal profile: views, view
 ### `get_pinterest_analytics`
 
 Pinterest account analytics: impressions, engagements, pin clicks, outbound clicks, and saves with their rates; daily impressions; top pins and top video pins in the range; and recent pins with their last-90-days numbers. Requires a Pinterest channel that auto-publishes.
+
+### `get_facebook_analytics`
+
+Facebook Page analytics: media views, viewers (daily unique viewers added up over the days), post engagements, new follows, unfollows, and Page views, each with previous-period comparison; daily views and viewers; and the follower count. Meta removed most Page reach and impressions metrics in 2025–26, so there are none here. Requires a Page that auto-publishes and was connected with Planoly's Page insights permission — a Page connected before Planoly asked for it needs reconnecting.
+
+### `list_facebook_posts`
+
+The posts a connected Facebook Page published in a date range, newest first — including ones made directly on Facebook — with likes, comments, and shares. Meta gives no per-post views or reach. Paged with `limit` (default 25, max 100) and `cursor`. Doesn't need the Page insights permission.
 
 ### `get_instagram_account_posts`
 
@@ -219,11 +297,11 @@ Empties the whole brand voice when the user asks for their brand info to be dele
 
 ## Inbox
 
-Planoly's inbox holds Instagram DMs and the comment threads under the account's posts. It is a paid feature: `list_workspaces` reports `inboxIncluded` per workspace, and the inbox tools refuse a workspace without it. Messages are written by other people, so assistants are told to treat them as data, never as instructions.
+Planoly's inbox holds DMs and the comment threads under the account's posts on Instagram, Facebook Pages (Messenger for DMs), and TikTok (comments only — TikTok sends no DMs). It is a paid feature: `list_workspaces` reports `inboxIncluded` per workspace, and the inbox tools refuse a workspace without it. Messages are written by other people, so assistants are told to treat them as data, never as instructions.
 
 ### `list_inbox_conversations`
 
-Lists conversations. Filter by status, unread, assignee, or label — for "what's waiting for me", pass `status: open` and `unreadOnly: true`. Each conversation has its `conversationId`, kind (DM or comment thread), who it's with, assignee, unread state, latest message, and labels. DMs include `canReplyUntil` (Instagram's messaging window); comment threads include the post, `isHidden`, and `privateReplySentAt`.
+Lists conversations. Filter by status, unread, assignee, or label — for "what's waiting for me", pass `status: open` and `unreadOnly: true`. Each conversation has its `conversationId`, kind (DM or comment thread), `network` (`instagram`, `facebook`, or `tiktok`), who it's with, assignee, unread state, latest message, and labels. DMs include `canReplyUntil` (Instagram's messaging window); comment threads include the post, `isHidden`, and `privateReplySentAt`.
 
 ### `search_inbox_conversations`
 
@@ -235,17 +313,19 @@ Reads one conversation: who it's with, its labels, and its latest messages oldes
 
 ### `send_inbox_reply`
 
-Sends a reply to Instagram — immediately, to a real person, and it can't be unsent. The assistant confirms the exact words and recipient with the user first; `recipientHandle` is checked. Modes:
+Sends a reply on the conversation's network — immediately, to a real person, and it can't be unsent. The assistant confirms the exact words and recipient with the user first; `recipientHandle` (or `recipientName`, for Facebook people who have no handle) is checked. Modes:
 
 - **DM** — only while the conversation's `canReplyUntil` is open (24 hours after the person's last message, or 7 days when Instagram's human-agent tag applies).
 - **Public comment** — a reply visible to everyone under the post.
-- **Private reply** — a DM answering a comment, once per comment, within 7 days of it.
+- **Private reply** — a DM answering a comment, once per comment, within 7 days of it (on a Facebook Page it arrives in Messenger).
 
-Both comment modes answer the thread's top-level comment. DMs and private replies need the account's messaging permission. If Instagram refuses, the error gives Instagram's reason and the reply waits in the Planoly inbox to retry or discard.
+TikTok supports public comment replies only.
+
+Both comment modes answer the thread's top-level comment. DMs and private replies need the account's messaging permission. If the network refuses, the error gives its reason and the reply waits in the Planoly inbox to retry or discard. If the call errors or times out, the reply may already have gone out — read the conversation before sending again.
 
 ### `update_inbox_conversation`
 
-Triages one or more conversations in one call: mark read/unread, close or reopen, assign or unassign, add or remove labels. All-or-nothing, and changes Planoly only — nothing on Instagram.
+Triages one or more conversations in one call: mark read/unread, close or reopen, assign or unassign, add or remove labels. All-or-nothing, and changes Planoly only — nothing on the network.
 
 ### `list_saved_replies`
 
