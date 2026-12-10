@@ -20,7 +20,7 @@ There is nothing to install or run — you connect your MCP client to the URL ab
 - **Manage your content calendar** — list drafts and scheduled posts, see why a post failed, edit captions and settings, reschedule (including Instagram Best Time slots), or delete.
 - **Plan campaigns** — group posts for a launch or a sale, and move posts in and out of campaigns.
 - **Work with your media library** — browse, search, organize and move between folders, preview media, import from URLs, upload new assets, and turn library items into drafts (or drafts back into library items).
-- **Edit and make media** — crop for a network, trim, pull a cover frame, AI photo edits, burned-in captions, animate a photo into a clip, join clips into a Reel, or make one of Planoly's content formats with your own media. Paid in credits, quoted before anything is made.
+- **Edit and make media** — crop for a network, trim, pull a cover frame, AI photo edits, burned-in captions, animate a photo into a clip, join clips into a Reel, or make one of Planoly's content formats with your own media. Every step is quoted before anything is made.
 - **Analyze performance** — Instagram, TikTok, LinkedIn, Pinterest, and Facebook Page analytics, per-post Instagram performance, public account research, and shareable report links.
 - **Write in your brand voice** — have Planoly learn how you write from your own posts, then read it back before writing captions.
 - **Handle your inbox** — read and search DMs and comments on Instagram, Facebook Pages, and TikTok (comments only), reply (with your saved replies), and triage with labels and assignments.
@@ -160,7 +160,7 @@ Full details in [docs/authentication.md](./docs/authentication.md).
 
 ### Edit & make media
 
-Paid in credits. Each tool first returns a quote and makes nothing until called again with the accepted price.
+Each tool first returns a quote and makes nothing until called again with the accepted price. Until Planoly opens credits, the paid steps are free and count against the workspace's monthly AI edits (10 on the free plan, 75 on a paid one). See [docs/tools.md](./docs/tools.md#edit--make-media).
 
 | Tool | Description |
 |------|-------------|
@@ -226,7 +226,7 @@ Details and constraints in [docs/media.md](./docs/media.md).
 
 Posts are validated against each platform's rules (caption length, media count/type, aspect ratio, video duration) the same way the Planoly app validates them — errors come back at tool-call time with the exact violation, not at publish time.
 
-Some tools map to Planoly premium features and require a paid workspace — including the media library, analytics, TikTok trending sounds, product tagging, and the inbox. Media editing and making tools are paid in credits on every plan. When a tool requires an upgrade, the error includes a link to the pricing page. On the free plan, new posts count against a monthly post allowance.
+Some tools map to Planoly premium features and require a paid workspace — including the media library, analytics, TikTok trending sounds, product tagging, and the inbox. Media editing and making tools work on every plan; their paid steps count against a monthly allowance of AI edits (10 on the free plan, 75 on a paid one) until Planoly opens credits. When a tool requires an upgrade, the error includes a link to the pricing page. On the free plan, new posts count against a monthly post allowance.
 
 Tools that send to real people — `send_inbox_reply` and turning on an automation — act on the network immediately. Their descriptions tell the assistant to confirm the exact action with you first. Deletes — of posts, library items, campaigns, inbox labels, and automations — ask you to confirm first in clients that support MCP elicitation.
 

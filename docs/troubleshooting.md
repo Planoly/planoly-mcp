@@ -29,6 +29,9 @@ The tool maps to a Planoly premium feature (media library, analytics, TikTok tre
 **`POST_GROUP_CREATION_LIMIT_REACHED`.**
 The workspace is on the free plan and has used its monthly post allowance. The error says how many are used and remaining, when the allowance resets, and links to upgrade. `get_account_billing` with the `workspaceId` shows the allowance.
 
+**`STEP_NOT_SUPPORTED` from a media tool.**
+Usually the workspace has used this month's AI edits: 10 on the free plan, 75 on a paid one. The message says to upgrade (free plan) or contact support (paid plan), and the count resets on the 1st (UTC). Otherwise the step can't run on that media, and the message says why.
+
 **`RATE_LIMIT_REACHED`.**
 Too many calls in a short time. Wait a moment and retry.
 
