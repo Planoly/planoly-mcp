@@ -2,6 +2,14 @@
 
 Notable changes to the hosted Planoly MCP server (`https://mcp.planoly.com/mcp`) and this documentation.
 
+## 2026-12-10
+
+- Media tools: until Planoly opens credits, every step quotes at 0 credits and the paid steps count against the workspace's monthly AI edits (10 on the free plan, 75 on a paid one). An ask past the month returns `STEP_NOT_SUPPORTED`. Once credits open, a video's price comes off the balance when it starts and comes back if it fails.
+- `edit_media`: `extend` also takes 5:4, 4:3, and 3:2.
+- `create_post` keeps every media item on every target. `unpublishedMedia` says what a network leaves out (a Pin posts one item), and `reminderReason` says why a format was saved as a reminder. `create_post_groups_from_media_library_items` reports the same in each draft's `unpublished` and `reminders`.
+- Scheduling refuses a post with nothing its network can publish, such as a YouTube post holding only photos.
+- `search_instagram_locations` needs an Instagram account connected through its Facebook Page; `search_instagram_products` needs one that granted the catalog permissions.
+
 ## 2026-12-08
 
 - 15 new tools — 67 in total. See [docs/tools.md](./docs/tools.md).

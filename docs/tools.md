@@ -76,6 +76,8 @@ Creates one **post group** across one or more connected channels.
 - `campaignId` puts the new group in a campaign (from `list_campaigns`).
 - Media is passed by `assetId` — see [media.md](./media.md).
 - `willAutoPublish: false` in the result means the user must publish that post manually; `connectUrl` is returned when reconnecting the channel would enable auto-publishing.
+- A format the platform can't auto-post with that many files (an Instagram story with more than one) is kept and saved as a reminder, and the post's `reminderReason` says why.
+- Every media item stays on every target. Where a network posts only part of the media (a Pin takes one item), the post's `unpublishedMedia` says what it leaves out, for example "Pinterest will post only item 1. 3 items won't be included."
 
 See [Validation](#validation) for what is checked and when. On the free plan, creating posts counts against the monthly post allowance.
 
@@ -110,7 +112,7 @@ Deletes a post group (draft or scheduled) and its posts.
 
 ### `create_post_groups_from_media_library_items`
 
-Turns media library items into drafts, the way the planner's "Create drafts" does: one draft per item, posting to every target channel. Each draft uses the item's media, is named for the item's title, and takes its description as the caption (and as the title on formats that have one). The items stay in the library. All or nothing: if any item isn't a finished media item, has no format on a target platform, or would break a platform rule, no drafts are created. A format the platform can't auto-post with the item's file count is kept and saved as a reminder, and the draft says so.
+Turns media library items into drafts, the way the planner's "Create drafts" does: one draft per item, posting to every target channel. Each draft uses the item's media, is named for the item's title, and takes its description as the caption (and as the title on formats that have one). The items stay in the library. All or nothing: if any item isn't a finished media item, has no format on a target platform, or would break a platform rule, no drafts are created. A format the platform can't auto-post with the item's file count is kept and saved as a reminder, and the draft's `reminders` say so. Where a network posts only part of an item's media, the draft's `unpublished` says what each platform leaves out.
 
 ### `move_post_groups_to_media_library`
 
@@ -121,7 +123,7 @@ Moves drafts out of the planner and into the media library, the way the planner'
 Platform posting rules — caption length, media count/type, aspect ratio, video duration, file size, first comment, collaborators, location — are enforced the same way the Planoly app enforces them:
 
 - Drafts (including drafts holding a future `scheduleDate`) and reminder-only posts save without content gating.
-- Scheduling an auto-publish post is validated up front; violations come back as a tool error listing every problem.
+- Scheduling an auto-publish post is validated up front; violations come back as a tool error listing every problem. That includes a post with nothing its network can publish, such as a YouTube post holding only photos.
 - Caption length is checked on **every** create/edit, per platform — a shared caption that fits Instagram (2,200) but exceeds another platform's limit is caught for that platform. Caption-less post types (e.g. stories) are exempt.
 
 ## Campaigns
@@ -152,11 +154,11 @@ Puts post groups into a campaign, or takes them out with `campaignId: null`. Con
 
 ### `search_instagram_locations`
 
-Searches Instagram/Facebook places to tag. Returns an `id` to pass as a media tag's `value` with `type: "location"`. Location tags apply to Instagram grid posts.
+Searches Instagram/Facebook places to tag. Returns an `id` to pass as a media tag's `value` with `type: "location"`. Location tags apply to Instagram grid posts. Needs an Instagram account connected through its Facebook Page.
 
 ### `search_instagram_products`
 
-Searches a connected Instagram Shop catalog. Returns a `productId` to pass as a media tag's `value` with `type: "product"`. When the account has several catalogs and no `catalogId` is given, returns the catalog list to choose from.
+Searches a connected Instagram Shop catalog. Returns a `productId` to pass as a media tag's `value` with `type: "product"`. When the account has several catalogs and no `catalogId` is given, returns the catalog list to choose from. Needs an Instagram account that granted Planoly the catalog permissions, which connecting through Facebook does.
 
 ### `search_instagram_audio`
 
@@ -206,7 +208,11 @@ Signed-URL upload for clients that can perform an HTTP `PUT` (a code-execution s
 
 ## Edit & make media
 
-These tools make new media from the user's own photos and clips; the originals never change. They're paid in credits on every plan. Each one is called first without `acceptCredits` and returns a **quote** — the price, `creditsLeft`, and for AI work an `aiLabelNote` — and makes nothing. The assistant tells the user the price and calls again with `acceptCredits` set to it only after their yes. Credits are spent only for what's made and given back if it fails. Videos come back processing and are usually ready in a few minutes; look with `get_media_preview`. A result isn't in any post until you put its `assetId` in `create_post` or `update_post`. If a result missed, call again with `retryOf`.
+These tools make new media from the user's own photos and clips; the originals never change. Each one is called first without `acceptCredits` and returns a **quote** — the price in credits, `creditsLeft`, and for AI work an `aiLabelNote` — and makes nothing. The assistant tells the user a price above 0 and calls again with `acceptCredits` set to it only after their yes; a free step is called again with `acceptCredits: 0`. Videos come back processing and are usually ready in a few minutes; look with `get_media_preview`. A result isn't in any post until you put its `assetId` in `create_post` or `update_post`. If a result missed, call again with `retryOf`.
+
+**Monthly AI edits.** Until Planoly opens credits, every step quotes at 0 credits with `creditsLeft: null`, and the paid steps count against the workspace's AI edits for the month instead: 10 on the free plan, 75 on a paid plan or trial, reset on the 1st (UTC). Each result counts from when it's asked for, so `candidates: 2` takes two; a failed result doesn't count, and deleting one doesn't give it back. Crops, trims, and cover frames are free and never count. An ask past the month is refused with `STEP_NOT_SUPPORTED`.
+
+**Credits.** Once credits open, the same paid steps cost credits on every plan. The price comes off the balance when the work starts and comes back if it fails.
 
 ### `edit_media`
 
@@ -216,7 +222,7 @@ Edits one photo or video into a new asset beside it. Recipes:
 - `trim` — cut a video between `startSeconds` and `endSeconds`. Free.
 - `coverFrame` — take a still from a video at `atSeconds`. Free.
 - `removeBackground` — cut the subject out.
-- `relight`, `cleanUp`, `newBackground`, `intoScene`, `extend` — AI photo edits in the brand colours (`candidates: 2` makes two to pick from).
+- `relight`, `cleanUp`, `newBackground`, `intoScene`, `extend` — AI photo edits in the brand colours (`candidates: 2` makes two to pick from). `extend` widens the photo out to `aspectRatio`: 9:16 (default), 4:5, 1:1, 5:4, 4:3, 3:2, or 16:9.
 - `captions` — burn in what's said in a video, word by word, priced per minute.
 
 ### `make_video`
